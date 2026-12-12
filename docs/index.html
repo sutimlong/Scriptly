@@ -1,0 +1,818 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scriptly — 專為華語創作者打造的劇本編輯器</title>
+<meta name="description" content="Scriptly 是為中文劇本寫作設計的桌面編輯器：五步驟寫作引導、場景與對白自動排版、一鍵匯出 A4 PDF，檔案只存在你的電腦裡。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Scriptly — 專為華語創作者打造的劇本編輯器">
+<meta property="og:description" content="從一句 Logline 寫到可以交給劇組的 PDF。場景、描述與對白自動排版，檔案只存在你的電腦裡。">
+<meta name="theme-color" content="#f7f7f4">
+<meta name="color-scheme" content="light">
+<link rel="icon" type="image/png" href="assets/icon-64.png">
+<link rel="apple-touch-icon" href="assets/icon-256.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500&display=swap">
+<style>
+/* Tokens — taken from DESIGN.md */
+:root {
+  --parchment: #f7f7f4;
+  --bone: #f2f1ed;
+  --linen: #e6e5e0;
+  --stone: #cdcdc9;
+  --mist: #a1a19f;
+  --ash: #7a7974;
+  --ink: #26251e;
+  --ember: #f54e00;
+  --amber: #c08532;
+
+  --ink-soft: #57564f;                 /* long secondary prose */
+  --paper: #fcfcfa;                    /* app panels and script pages */
+  --desk: #eae9e4;                     /* area behind a script page */
+  --hair: rgba(38, 37, 30, .1);
+  --hair-soft: rgba(38, 37, 30, .05);
+
+  --font-sans: "Inter", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, -apple-system, "Helvetica Neue", sans-serif;
+  --font-serif: "EB Garamond", "Iowan Old Style", "Palatino Linotype", "Songti TC", "Noto Serif TC", "Noto Serif CJK TC", "PMingLiU", ui-serif, Georgia, serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "PingFang TC", monospace;
+  --font-kai: "Kaiti TC", "BiauKai", "DFKai-SB", "KaiTi", "Songti TC", serif;
+
+  --shadow-xl: rgba(0, 0, 0, .14) 0 28px 70px 0, rgba(0, 0, 0, .1) 0 14px 32px 0, rgba(38, 37, 30, .1) 0 0 0 1px;
+  --shadow-md: rgba(38, 37, 30, .1) 0 0 0 1px, rgba(0, 0, 0, .28) 0 18px 36px -18px;
+  --ease: cubic-bezier(.4, 0, .2, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--parchment);
+  color: var(--ink);
+  font: 400 16px/1.7 var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+::selection { background: #8bc4f8; }
+h1, h2, h3, h4, p, ul, ol, dl, dd, figure { margin: 0; }
+h1, h2, h3, h4 { font-weight: 400; }
+ul, ol { padding: 0; list-style: none; }
+img, svg { display: block; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.nb { white-space: nowrap; }
+
+.wrap { max-width: 1300px; margin: 0 auto; padding: 0 24px; }
+
+/* Type */
+.display { font-size: clamp(34px, 10.4vw, 72px); line-height: 1.12; letter-spacing: -.03em; text-wrap: balance; }
+.h-lg { font-size: clamp(28px, 2.2vw + 14px, 36px); line-height: 1.25; letter-spacing: -.02em; text-wrap: balance; }
+.h-sm { font-size: 22px; line-height: 1.35; letter-spacing: -.005em; }
+.prose { font-family: var(--font-serif); font-size: 19px; line-height: 1.7; color: var(--ink-soft); text-wrap: pretty; }
+.eyebrow { font: 400 12px/1.63 var(--font-mono); color: var(--ash); margin-bottom: 16px; }
+.meta { font: 400 12px/1.63 var(--font-mono); color: var(--ash); font-variant-numeric: tabular-nums; }
+.link { color: var(--ember); text-decoration: none; transition: color .15s var(--ease); }
+.link:hover { text-decoration: underline; text-underline-offset: 3px; }
+code { font: 400 .82em/1 var(--font-mono); }
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5em;
+  padding: .78em 1.35em .8em; min-height: 40px;
+  border: 0; border-radius: 4px;
+  font: 400 15px/1.2 var(--font-sans); letter-spacing: .01em; text-decoration: none; white-space: nowrap;
+  cursor: pointer;
+  transition: color .15s var(--ease), background-color .15s var(--ease);
+}
+.btn-primary { background: var(--ink); color: var(--parchment); }
+.btn-primary:hover { background: #3d3c34; }
+.btn-secondary { background: var(--linen); color: var(--ink); }
+.btn-secondary:hover { background: #dcdbd5; }
+.btn-sm { font-size: 14px; padding: .58em 1em .6em; min-height: 32px; }
+.cta { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Nav */
+.nav { height: 52px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 24px; }
+.brand { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; text-decoration: none; justify-self: start; }
+.brand img { width: 22px; height: 22px; border-radius: 5px; }
+.nav-links { display: flex; gap: 28px; }
+.ghost { font-size: 14px; letter-spacing: .01em; color: rgba(38, 37, 30, .62); text-decoration: none; transition: color .15s var(--ease); }
+.ghost:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+.nav-end { display: flex; align-items: center; gap: 20px; justify-self: end; }
+
+/* Hero */
+.hero { padding-top: 80px; }
+.hero .prose { max-width: 33em; margin-top: 24px; }
+.hero .cta { margin-top: 32px; }
+.hero .meta { margin-top: 16px; }
+.d-only { display: none; }
+.caption { margin-top: 20px; font-size: 14px; line-height: 1.6; color: var(--ink-soft); }
+
+/* Sections */
+.sec { padding-top: 112px; scroll-margin-top: -32px; }
+.split { display: grid; grid-template-columns: 5fr 7fr; gap: 64px; align-items: center; }
+.split.rev { grid-template-columns: 7fr 5fr; }
+.split.rev > .copy { order: 2; }
+.split > * { min-width: 0; }
+.copy .prose { margin-top: 20px; }
+
+/* Window mockups — drawn in CSS from the app's real layout */
+.stage { background: var(--bone); border: 1px solid var(--hair-soft); border-radius: 4px; padding: 24px; box-shadow: var(--shadow-xl); }
+.stage-sm { padding: 16px; box-shadow: var(--shadow-md); }
+.hero-stage { margin-top: 64px; }
+.win { background: var(--paper); border-radius: 8px; overflow: hidden; box-shadow: 0 0 0 1px var(--hair); display: flex; flex-direction: column; font-size: 13px; line-height: 1.5; }
+.win-bar { height: 36px; flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 12px; border-bottom: 1px solid var(--hair); }
+.dots { display: flex; gap: 7px; }
+.dots span { width: 10px; height: 10px; border-radius: 50%; background: var(--stone); }
+.win-title { font: 400 13px/1 system-ui, -apple-system, "PingFang TC", sans-serif; color: var(--ash); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.tb { flex: none; display: flex; justify-content: space-between; gap: 12px; padding: 8px 12px; border-bottom: 1px solid var(--hair); }
+.tb-g { display: flex; gap: 6px; }
+.tb-btn { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--hair); border-radius: 4px; font-size: 12px; white-space: nowrap; }
+.tb-btn svg { color: var(--ash); }
+
+.ws { display: flex; min-height: 0; flex: 1; }
+.side { flex: none; width: 232px; padding: 14px; overflow: hidden; }
+.side-l { border-right: 1px solid var(--hair); }
+.side-r { border-left: 1px solid var(--hair); }
+.side-h { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; font-size: 14px; font-weight: 500; }
+.side-h span { font-size: 11px; font-weight: 400; color: var(--mist); text-decoration: underline; text-underline-offset: 2px; }
+.oc { display: flex; border: 1px solid var(--hair); border-radius: 4px; margin-bottom: 8px; }
+.oc-n { flex: none; width: 34px; display: grid; place-items: center; border-right: 1px solid var(--hair); background: var(--bone); color: var(--ash); font-size: 12px; font-weight: 500; }
+.oc-c { padding: 7px 8px; font-size: 12px; line-height: 1.45; min-width: 0; }
+.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.oc-c p, .cc p { margin-top: 3px; font-size: 11px; line-height: 1.45; color: var(--ash); }
+.cc { position: relative; border: 1px solid var(--hair); border-radius: 4px; padding: 10px; margin-bottom: 8px; }
+.cc h4 { font-size: 13px; font-weight: 500; }
+.cc p { -webkit-line-clamp: 3; }
+.cc-pct { position: absolute; top: 10px; right: 10px; padding: 1px 6px; border-radius: 4px; background: var(--bone); font: 500 11px/1.5 var(--font-mono); color: var(--ash); }
+.av { width: 32px; height: 32px; margin-bottom: 6px; border-radius: 50%; background: var(--linen); display: grid; place-items: center; font-size: 13px; }
+.add { padding: 7px; border: 1px solid var(--hair); border-radius: 4px; text-align: center; font-size: 12px; }
+
+.desk { flex: 1; min-width: 0; display: flex; justify-content: center; align-items: flex-start; padding: 0 24px; background: var(--desk); overflow: hidden; }
+.sheet {
+  width: min(100%, 640px);
+  padding: 28px 60px 48px;
+  background: var(--paper);
+  border: 1px solid var(--stone); border-top: 0;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .08), 0 4px 16px rgba(0, 0, 0, .06);
+  font: 400 15px/1.6 var(--font-kai);
+}
+.sheet .sc { display: flex; gap: 4px; margin-top: 1.5em; font-weight: 700; }
+.sheet .ac { padding-left: 1.5em; text-indent: -1.5em; }
+.sheet .dg { padding-left: 3em; text-indent: -3em; }
+.sheet .sp { height: 1.6em; }
+.caret { display: inline-block; width: 1px; height: 1.15em; margin-left: 1px; vertical-align: -.18em; background: var(--ink); animation: blink 1.1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+
+.sb { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; padding: 6px 14px; border-top: 1px solid var(--hair); font-size: 12px; color: var(--ash); white-space: nowrap; }
+.sb-l { display: flex; align-items: center; gap: 14px; }
+.sb-zoom { padding: 1px 8px; border-radius: 4px; background: var(--linen); font-variant-numeric: tabular-nums; }
+.sb-r { display: flex; align-items: center; gap: 6px; justify-self: end; }
+
+.win-editor .desk { align-items: stretch; }   /* the page runs to the bottom of the window */
+
+/* Workflow steps */
+.steps { margin-top: 32px; border-top: 1px solid var(--hair); }
+.step {
+  display: grid; grid-template-columns: 64px 1fr; column-gap: 8px;
+  width: 100%; padding: 14px 0; border: 0; border-bottom: 1px solid var(--hair);
+  background: none; font: inherit; text-align: left; color: var(--ash); cursor: pointer;
+  transition: color .15s var(--ease);
+}
+.step:hover { color: var(--ink); }
+.step .n { font: 400 12px/1.63 var(--font-mono); padding-top: 3px; }
+.step .t { font-size: 16px; line-height: 1.5; }
+.step .d { grid-column: 2; margin-top: 2px; font-size: 14px; line-height: 1.6; color: var(--ash); }
+.step[aria-selected="true"] { color: var(--ink); }
+.step[aria-selected="true"] .n { color: var(--ember); }
+.step[aria-selected="true"] .d { color: var(--ink-soft); }
+
+.panel { height: 480px; overflow: hidden; display: flex; flex-direction: column; }
+.panel[hidden] { display: none; }
+.app { flex: 1; min-height: 0; padding: 22px 26px; overflow: hidden; }
+.app-2 { display: grid; grid-template-columns: 1.3fr 1fr; gap: 24px; }
+.app h3 { font-size: 18px; font-weight: 500; line-height: 1.4; }
+.app .sub { margin-top: 4px; font-size: 12px; color: var(--ash); }
+.back { display: inline-flex; align-items: center; gap: 4px; margin-bottom: 14px; font-size: 12px; color: var(--ash); }
+.field { margin-top: 14px; padding: 10px 12px; border: 1px solid var(--hair); border-radius: 4px; font-size: 13px; line-height: 1.65; }
+.field.tall { min-height: 168px; }
+.acts { display: flex; gap: 8px; margin-top: 14px; }
+.abtn { padding: 6px 12px; border-radius: 4px; background: var(--amber); color: var(--parchment); font-size: 12px; white-space: nowrap; }
+.abtn.alt { background: var(--linen); color: var(--ink); }
+.guide h4 { font-size: 13px; font-weight: 500; margin-bottom: 8px; }
+.acc { border: 1px solid var(--hair); border-radius: 4px; margin-bottom: 6px; padding: 8px 10px; font-size: 12px; line-height: 1.5; }
+.acc-q { display: flex; justify-content: space-between; gap: 8px; }
+.acc-q svg { flex: none; margin-top: 2px; color: var(--ash); }
+.acc p { margin-top: 6px; color: var(--ash); font-size: 11.5px; line-height: 1.6; }
+.mode { display: flex; align-items: center; gap: 12px; margin-top: 12px; font-size: 12px; color: var(--ash); }
+.mode span:last-child { text-decoration: underline; text-underline-offset: 2px; }
+.act { margin-top: 16px; }
+.act h4 { font-size: 14px; font-weight: 500; }
+.act > p { margin-top: 2px; font-size: 12px; color: var(--ash); }
+.act .field { margin-top: 8px; }
+.act .field.clamp { -webkit-line-clamp: 4; padding-bottom: 0; }
+.rc { display: grid; grid-template-columns: 16px 1fr; gap: 10px; align-items: start; margin-top: 12px; padding: 12px; border: 1px solid var(--hair); border-radius: 4px; }
+.rc > svg { margin-top: 4px; color: var(--mist); }
+.rc-h { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rc-h .av { margin: 0; }
+.inp { padding: 4px 10px; border: 1px solid var(--hair); border-radius: 4px; font-size: 12.5px; white-space: nowrap; }
+.inp.sel { display: inline-flex; align-items: center; gap: 6px; }
+.inp.sel svg { color: var(--ash); }
+.chip { padding: 2px 8px; border-radius: 4px; background: var(--bone); font-size: 11.5px; color: var(--ink-soft); }
+.rc .field { margin-top: 8px; font-size: 12px; -webkit-line-clamp: 2; padding-bottom: 0; color: var(--ink-soft); }
+.rc label { font-size: 12px; color: var(--ash); }
+.rc-no { font-size: 13px; font-weight: 500; margin-right: 4px; }
+.panel .side { width: 196px; }
+.panel .sheet { padding: 24px 32px 40px; font-size: 14px; }
+.panel .desk { padding: 0 16px; align-items: stretch; }
+
+/* Editor section */
+.anno .desk { padding: 0 20px; }
+.anno .sheet { width: 100%; padding: 20px 36px 28px 0; }
+.row { display: grid; grid-template-columns: 104px 1fr; }
+.tag { padding-right: 16px; text-align: right; font: 400 11px/24px var(--font-mono); color: var(--ash); white-space: nowrap; }
+.row .sc { margin-top: 0; }
+.ghost-text { color: var(--mist); font-weight: 400; }
+.pop { display: inline-flex; align-items: center; gap: 8px; margin: 6px 0 0 104px; padding: 7px 10px; border: 1px solid var(--hair); border-radius: 8px; background: var(--paper); box-shadow: 0 0 1rem #00000005, 0 0 .5rem #00000002, 0 10px 24px -14px rgba(0, 0, 0, .25); font: 400 12px/1.5 var(--font-sans); color: var(--ink-soft); text-indent: 0; }
+kbd { display: inline-block; min-width: 1.9em; padding: 1px 5px; border: 1px solid var(--stone); border-radius: 4px; background: var(--bone); font: 400 11px/1.5 var(--font-mono); color: var(--ink); text-align: center; }
+.facts { margin-top: 24px; border-top: 1px solid var(--hair); }
+.facts li { padding: 12px 0; border-bottom: 1px solid var(--hair); font-size: 15px; line-height: 1.65; }
+.keys { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, auto); grid-auto-flow: column; gap: 10px 24px; margin-top: 24px; font-size: 14px; }
+.keys div { display: flex; align-items: center; gap: 10px; }
+.keys dt { flex: none; min-width: 68px; }
+.keys dd { color: var(--ink-soft); }
+
+/* PDF section */
+.pdf .desk { flex-direction: column; align-items: center; gap: 14px; height: 440px; padding: 0 24px; }
+.pdf .sheet { width: min(100%, 520px); padding: 0 52px; font-size: 12.5px; line-height: 1.6; }
+.pdf .sheet:first-child { padding-top: 22px; }
+.pdf .sheet:last-child { border-top: 1px solid var(--stone); padding-top: 40px; padding-bottom: 60px; }
+.pdf .sheet .sc:first-child { margin-top: 0; }
+.folio { padding: 34px 0 18px; text-align: center; font: 400 10.5px/1 var(--font-serif); color: var(--ash); text-indent: 0; }
+.spec { margin-top: 24px; border-top: 1px solid var(--hair); }
+.spec div { display: grid; grid-template-columns: 88px 1fr; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--hair); }
+.spec dt { font: 400 12px/1.63 var(--font-mono); color: var(--ash); }
+.spec dd { font-size: 15px; font-variant-numeric: tabular-nums; }
+
+/* Privacy */
+.cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 48px; margin-top: 48px; }
+.cols > div { padding-top: 20px; border-top: 1px solid var(--stone); }
+.cols h3 { font-family: var(--font-serif); font-size: 22px; line-height: 1.35; }
+.cols p { margin-top: 8px; color: var(--ink-soft); }
+
+/* Open source */
+.tags { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 24px; }
+.term { padding: 16px 18px; border: 1px solid var(--hair); border-radius: 4px; background: var(--bone); font: 400 12px/1.67 var(--font-mono); overflow-x: auto; white-space: nowrap; }
+.term i { font-style: normal; color: var(--ash); user-select: none; margin-right: 8px; }
+
+/* Download */
+.get { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; padding: 64px 56px; border: 1px solid var(--hair-soft); border-radius: 4px; background: var(--bone); }
+.get .cta { margin-top: 32px; }
+.get .meta { margin-top: 16px; }
+.install { counter-reset: s; border-top: 1px solid var(--hair); }
+.install li { counter-increment: s; display: grid; grid-template-columns: 32px 1fr; padding: 14px 0; border-bottom: 1px solid var(--hair); font-size: 15px; line-height: 1.65; }
+.install li::before { content: counter(s); font: 400 12px/2 var(--font-mono); color: var(--ash); }
+.sample { margin-top: 20px; font-size: 15px; line-height: 1.65; color: var(--ink-soft); }
+
+/* Footer */
+footer { margin-top: 112px; padding: 48px 0 40px; border-top: 1px solid var(--hair); }
+.foot { display: grid; grid-template-columns: 1.8fr 1fr 1fr 1fr; gap: 32px; }
+.foot .brand { margin-bottom: 10px; }
+.foot p { font-size: 13px; color: var(--ash); }
+.foot h3 { font-size: 14px; font-weight: 500; margin-bottom: 10px; }
+.foot li { margin-bottom: 8px; line-height: 1.4; }
+.foot li a { font-size: 13px; color: var(--ash); text-decoration: none; transition: color .15s var(--ease); }
+.foot li a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.legal { margin-top: 48px; }
+
+@media (min-width: 820px) { .d-only { display: inline; } }
+
+@media (max-width: 1120px) {
+  .win-editor .side-r { display: none; }
+  .split, .split.rev { grid-template-columns: 1fr; gap: 40px; }
+  .split.rev > .copy { order: 0; }
+  .copy { max-width: 640px; }
+  .get { grid-template-columns: 1fr; gap: 40px; padding: 48px 40px; }
+}
+@media (max-width: 820px) {
+  .nav { grid-template-columns: 1fr auto; }
+  .nav-links { display: none; }
+  .hero { padding-top: 56px; }
+  .hero-stage { margin-top: 48px; }
+  .sec { padding-top: 80px; }
+  .stage { padding: 12px; }
+  .stage-sm { padding: 10px; }
+  .prose { font-size: 17px; }
+  .win-editor .side-l, .tb-mid { display: none; }
+  .sheet { padding: 20px 24px 36px; font-size: 14px; }
+  .desk { padding: 0 12px; }
+  .cols { grid-template-columns: 1fr; gap: 28px; margin-top: 32px; }
+  .foot { grid-template-columns: 1fr 1fr; }
+  .foot > div:first-child { grid-column: 1 / -1; }
+  footer { margin-top: 80px; }
+  .btn { min-height: 44px; }
+  .btn-sm { min-height: 36px; }
+}
+@media (max-width: 620px) {
+  .tb .tb-g:last-child, .sb-c, .sb-zoom, .panel .side { display: none; }
+  .sb { grid-template-columns: 1fr auto; }
+  .step .d { display: none; }
+  .step[aria-selected="true"] .d { display: block; }
+  .panel { height: 430px; }
+  .app { padding: 16px; }
+  .app-2 { grid-template-columns: 1fr; }
+  .row { grid-template-columns: 62px 1fr; }
+  .tag { padding-right: 10px; font-size: 10px; }
+  .tag kbd { display: none; }
+  .pop { margin-left: 12px; gap: 6px; font-size: 11.5px; white-space: nowrap; }
+  .anno .sheet { padding-right: 16px; }
+  .pdf .sheet { padding-left: 28px; padding-right: 28px; }
+  .pdf .desk { height: 400px; }
+  .keys { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-flow: row; }
+  .get { padding: 32px 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .caret { animation: none; }
+  * { transition-duration: 0s !important; }
+}
+</style>
+</head>
+<body>
+
+<header class="wrap">
+  <nav class="nav" aria-label="主要導覽">
+    <a class="brand" href="#top"><img src="assets/icon-64.png" alt="" width="22" height="22">Scriptly</a>
+    <div class="nav-links">
+      <a class="ghost" href="#workflow">寫作流程</a>
+      <a class="ghost" href="#editor">編輯器</a>
+      <a class="ghost" href="#pdf">PDF 匯出</a>
+      <a class="ghost" href="#privacy">隱私</a>
+    </div>
+    <div class="nav-end">
+      <a class="ghost" href="https://github.com/sutimlong/Scriptly">GitHub</a>
+      <a class="btn btn-primary btn-sm" href="https://github.com/sutimlong/Scriptly/releases/latest">下載</a>
+    </div>
+  </nav>
+</header>
+
+<main id="top">
+
+  <!-- Hero -->
+  <section class="wrap hero">
+    <h1 class="display"><span class="nb">專為華語創作者</span><span class="nb">打造的</span><br class="d-only"><span class="nb">劇本編輯器</span></h1>
+    <p class="prose">從一句 Logline 寫到可以交給劇組的 PDF。場景、描述與對白自動排成公共電視劇本格式，檔案只存在你的電腦裡。</p>
+    <div class="cta">
+      <a class="btn btn-primary" href="https://github.com/sutimlong/Scriptly/releases/latest">下載 macOS 版</a>
+      <a class="btn btn-secondary" href="https://github.com/sutimlong/Scriptly">在 GitHub 上查看 <span aria-hidden="true">→</span></a>
+    </div>
+    <p class="meta"><span data-version>v1.1.0</span> · macOS（Apple Silicon）· <span data-size>177 MB</span></p>
+
+    <figure class="stage hero-stage">
+      <div class="win win-editor" role="img" aria-label="Scriptly 編輯器畫面：左側是分場大綱，中間是自動排版的劇本頁面，右側是角色與各自的對白佔比。">
+        <div class="win-bar"><span class="dots"><span></span><span></span><span></span></span><span class="win-title">Scriptly - 雨夜的第九條命</span><span></span></div>
+        <div class="tb">
+          <div class="tb-g"><span class="tb-btn">上一頁</span><span class="tb-btn">儲存</span><span class="tb-btn">輸出PDF</span></div>
+          <div class="tb-g tb-mid">
+            <span class="tb-btn">教育部標準楷書 <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M2 3.5 5 6.5 8 3.5"/></svg></span>
+            <span class="tb-btn" style="font-weight:600">粗體</span><span class="tb-btn" style="font-style:italic">斜體</span><span class="tb-btn" style="text-decoration:underline">底線</span>
+          </div>
+          <div class="tb-g"><span class="tb-btn">新增場景</span><span class="tb-btn">新增描述</span><span class="tb-btn">新增對白</span></div>
+        </div>
+        <div class="ws">
+          <div class="side side-l">
+            <div class="side-h">分場大綱<span>前往編輯</span></div>
+            <div class="oc"><div class="oc-n">S6</div><div class="oc-c">內景&ensp;大同動物醫院・手術室&ensp;夜<p class="clamp">淑芬灌下一整杯黑咖啡催吐醒酒，接著一把抓過小融，將一件過大的手術綠袍套在他頭上，命他戴上手套當助手。</p></div></div>
+            <div class="oc"><div class="oc-n">S7</div><div class="oc-c">內景&ensp;大同動物醫院・手術室&ensp;晨<p class="clamp">手術中途小融看見大量血水而陣發性暈眩乾嘔，淑芬一巴掌拍在他後頸把他打清醒：「要昏等貓活了再昏！」</p></div></div>
+            <div class="oc"><div class="oc-n">S8</div><div class="oc-c">內景&ensp;大同動物醫院・候診大廳&ensp;晨<p class="clamp">晨光灑進老舊窗櫺。兩個人滿身疲憊地靠坐在凌亂的地板上。淑芬從冰箱拿出一罐微溫的麥仔茶扔給小融，點了根菸。</p></div></div>
+            <div class="oc"><div class="oc-n">S9</div><div class="oc-c">內景&ensp;小融的公寓&ensp;日<p class="clamp">小融回到家，洗了三次澡，但指甲縫裡的碘酒顏色與貓血腥味依舊洗不掉。</p></div></div>
+            <div class="oc"><div class="oc-n">S10</div><div class="oc-c">內景&ensp;大同動物醫院・候診大廳&ensp;日<p class="clamp">數日後，小融依約每天來診所照顧橘貓（並私下替牠取名「阿呆」）。</p></div></div>
+            <div class="oc"><div class="oc-n">S11</div><div class="oc-c">外景&ensp;老街雜貨店&ensp;日<p class="clamp">小融替診所跑腿買罐頭，雜貨店老闆閒聊透露淑芬的過去。</p></div></div>
+          </div>
+          <div class="desk">
+            <div class="sheet">
+              <p class="ac">△ 淑芬長長地吐出一口濁氣，剪斷最後一根縫合線。</p>
+              <p class="ac">△ 小融雙腿支撐不住，一屁股滑坐在地磚上，大口喘著粗氣。</p>
+              <p class="sc"><span>8.</span><span>內景&ensp;大同動物醫院・候診大廳&ensp;晨</span></p>
+              <div class="sp"></div>
+              <p class="ac">△ 候診室的長條木椅上，小融與淑芬並肩靠坐著，兩人身上的綠袍布滿血點。</p>
+              <p class="ac">△ 淑芬從冰箱裡摸出兩罐麥仔茶，拉開拉環，將其中一罐扔進小融懷裡。</p>
+              <div class="sp"></div>
+              <p class="dg">淑芬：骨盆碎成四塊，後腿打了兩根鋼針。命算保住了。</p>
+              <div class="sp"></div>
+              <p class="dg">小融：謝謝。</p>
+              <div class="sp"></div>
+              <p class="dg">淑芬：謝個屁。診療費、手術費、耗材加上夜間急診加成，算你一萬二整。現金還是轉帳？</p>
+              <div class="sp"></div>
+              <p class="dg">小融：我現在轉給妳。</p>
+              <div class="sp"></div>
+              <p class="ac">△ 淑芬按住他的手機。</p>
+              <div class="sp"></div>
+              <p class="dg">淑芬：急什麼？貓要在我這住至少兩週觀察感染。你，每天早上八點滾過來給牠清糞便、換引流管。<span class="caret"></span></p>
+            </div>
+          </div>
+          <div class="side side-r">
+            <div class="side-h">角色<span>前往編輯</span></div>
+            <div class="cc"><span class="cc-pct">45%</span><div class="av">融</div><h4>小融</h4><p class="clamp">22 歲，極度內向、有強烈社交焦慮與秩序強迫症的青年。平日靠著在螢幕前做精密的影音後製與數據修復維生。</p></div>
+            <div class="cc"><span class="cc-pct">55%</span><div class="av">芬</div><h4>陳淑芬</h4><p class="clamp">隱匿在老舊巷弄間「大同動物醫院」的資深獸醫。性格潑辣、講話針鋒相對，實則身懷精湛醫術。</p></div>
+            <div class="cc"><span class="cc-pct">0%</span><div class="av">呆</div><h4>阿呆</h4><p class="clamp">混身是泥、因車禍生命垂危的街角流浪貓，也是引爆小融與淑芬交集的命運催化劑。</p></div>
+            <div class="add">＋ 新增角色</div>
+          </div>
+        </div>
+        <div class="sb">
+          <div class="sb-l"><span>第 4 頁，共 8 頁</span><span>字數：4997</span><span class="sb-zoom">−&ensp;100%&ensp;+</span></div>
+          <div class="sb-c">直向閱讀模式</div>
+          <div class="sb-r"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><path d="M2.5 2.5h8.6l2.4 2.4v8.6h-11z"/><path d="M5 2.5v3.6h5V2.5M5 13.5V9.4h6v4.1"/></svg>儲存</div>
+        </div>
+      </div>
+    </figure>
+    <p class="caption">畫面中的劇本是範本《雨夜的第九條命》。<a class="link" href="https://github.com/sutimlong/Scriptly/releases/download/v1.1.0/The.Ninth.Life.in.the.Rain_showcase.sly">下載 .sly 檔</a>，用 Scriptly 打開就能看到完整內容。</p>
+  </section>
+
+  <!-- Workflow -->
+  <section class="wrap sec" id="workflow">
+    <div class="split" style="align-items:start">
+      <div class="copy">
+        <p class="eyebrow">寫作流程</p>
+        <h2 class="h-lg">不必從空白頁開始。</h2>
+        <p class="prose">Scriptly 把寫劇本拆成五個步驟，從一句話的核心概念一路寫到完整劇本。每一步旁邊都有寫作引導，用問答說明這一步要做什麼、新手常犯哪些錯。</p>
+        <div class="steps" role="tablist" aria-label="五個寫作步驟" aria-orientation="vertical">
+          <button class="step" role="tab" id="tab-1" aria-controls="panel-1" aria-selected="true"><span class="n">Step 1</span><span class="t">核心概念與一句話（Logline）</span><span class="d">用一句話確立主角、目標與主要衝突。</span></button>
+          <button class="step" role="tab" id="tab-2" aria-controls="panel-2" aria-selected="false" tabindex="-1"><span class="n">Step 2</span><span class="t">故事大綱</span><span class="d">照三幕劇格式一幕一幕寫，或切換成自由撰寫。</span></button>
+          <button class="step" role="tab" id="tab-3" aria-controls="panel-3" aria-selected="false" tabindex="-1"><span class="n">Step 3</span><span class="t">角色建構</span><span class="d">替每個角色放上照片與暱稱，寫下背景、動機與弱點。</span></button>
+          <button class="step" role="tab" id="tab-4" aria-controls="panel-4" aria-selected="false" tabindex="-1"><span class="n">Step 4</span><span class="t">分場大綱</span><span class="d">一場一場排出景別、地點、時間與事件，拖曳就能調整順序。</span></button>
+          <button class="step" role="tab" id="tab-5" aria-controls="panel-5" aria-selected="false" tabindex="-1"><span class="n">Step 5</span><span class="t">劇本</span><span class="d">分場大綱與角色列在編輯器兩側，對照著寫。</span></button>
+        </div>
+      </div>
+
+      <div class="stage stage-sm" id="workflow-window">
+        <div class="win">
+          <div class="win-bar"><span class="dots"><span></span><span></span><span></span></span><span class="win-title">Scriptly - 雨夜的第九條命</span><span></span></div>
+
+          <div class="panel" role="tabpanel" id="panel-1" aria-labelledby="tab-1">
+            <p class="sr-only">Logline 畫面：左邊輸入一句話大綱，右邊是 Logline 寫作引導的問答。</p>
+            <div class="app app-2" aria-hidden="true">
+              <div>
+                <span class="back">‹ 上一頁</span>
+                <h3>核心概念與一句話 (Logline)</h3>
+                <p class="sub">將整個故事提煉成 20-30 字以內的一句話，確立主角、目標與主要衝突。</p>
+                <div class="field tall">為拯救瀕死流浪貓，內向青年小融被迫求助古怪獸醫淑芬，展開一場笑中帶淚的救援。</div>
+                <div class="acts"><span class="abtn">我完成了Logline</span><span class="abtn alt">還沒完成但先儲存</span></div>
+              </div>
+              <div class="guide">
+                <h4>Logline 寫作引導</h4>
+                <div class="acc"><div class="acc-q">Q1：什麼是 Logline（一句話大綱）？<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M3 7.5 6 4.5 9 7.5"/></svg></div><p>Logline 是用一句話（通常在中文 30 到 50 字以內），將整個故事的起承轉合、主角、主要衝突與核心目標精煉出來的敘述。</p></div>
+                <div class="acc"><div class="acc-q">Q2：為什麼 Logline 這麼重要？<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M3 4.5 6 7.5 9 4.5"/></svg></div></div>
+                <div class="acc"><div class="acc-q">Q3：一個標準的 Logline 必須包含哪些「核心元素」？<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M3 4.5 6 7.5 9 4.5"/></svg></div></div>
+                <div class="acc"><div class="acc-q">Q4：有什麼公式可以套用嗎？<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M3 4.5 6 7.5 9 4.5"/></svg></div></div>
+                <div class="acc"><div class="acc-q">Q5：寫 Logline 時最常犯的錯誤有哪些？<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M3 4.5 6 7.5 9 4.5"/></svg></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel" role="tabpanel" id="panel-2" aria-labelledby="tab-2" hidden>
+            <p class="sr-only">故事大綱畫面：三幕劇格式，每一幕有提示與輸入欄位。</p>
+            <div class="app" aria-hidden="true">
+              <span class="back">‹ 上一頁</span>
+              <h3>故事大綱 (Synopsis / Treatment)</h3>
+              <div class="mode"><span>目前模式：三幕劇格式</span><span>更換格式</span></div>
+              <div class="act">
+                <h4>1. 第一幕：建立日常與突發危機</h4>
+                <p>清楚點出主角是誰、他想要什麼（外在目標）、他需要什麼（內在缺陷），以及那個迫使他行動的「觸發事件」。</p>
+                <div class="field clamp">梅雨季的深夜，台北老城區傾盆大雨。小融剛結束連續兩天的高壓剪輯工作，正準備窩回屬於他毫無變數的微型公寓。然而在巷口的垃圾子母車旁，一陣微弱而淒厲的哀鳴打亂了他的節奏。習慣逃避人際與突發狀況的小融陷入恐慌。他撥打多家二十四小時動物醫院，卻全數額滿或無人接聽。在瀕臨崩潰之際，他循著巷尾微弱的霓虹燈箱，找到了即將熄燈的「大同動物醫院」。</div>
+              </div>
+              <div class="act">
+                <h4>2. 第二幕（上）：踏入未知與假性勝利</h4>
+                <p>主角被迫離開舒適圈，採取行動應對危機。這是一個充滿試探與碰撞的階段，主角通常會試圖用他「舊有的錯誤心態」去解決新問題。</p>
+                <div class="field clamp">小融看著紙箱裡呼吸漸弱的貓，平日連跟外送員說話都會結巴的他，不知哪來的力氣，死死用身體擋住鐵捲門。淑芬被眼前這個看似軟弱卻意外固執的青年愣住，在酒精催化與醫者底線的拉扯下，她罵了一句粗話，終究拉開了手術室的防塵簾。但診所夜間根本沒有助理。淑芬一邊灌黑咖啡解酒，一邊強迫嚇得臉色慘白的小融換上手術袍充當助手。</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel" role="tabpanel" id="panel-3" aria-labelledby="tab-3" hidden>
+            <p class="sr-only">角色建構畫面：每個角色一張卡片，有頭像、名稱、暱稱與背景描述。</p>
+            <div class="app" aria-hidden="true">
+              <span class="back">‹ 上一頁</span>
+              <h3>角色建構</h3>
+              <p class="sub">建立角色的背景故事、動機、弱點、說話習慣。</p>
+              <div class="rc">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><circle cx="5.5" cy="4" r="1.1"/><circle cx="10.5" cy="4" r="1.1"/><circle cx="5.5" cy="8" r="1.1"/><circle cx="10.5" cy="8" r="1.1"/><circle cx="5.5" cy="12" r="1.1"/><circle cx="10.5" cy="12" r="1.1"/></svg>
+                <div>
+                  <div class="rc-h"><div class="av">芬</div><span class="inp">陳淑芬</span><span class="chip">淑芬</span><span class="chip">＋ 新增暱稱</span></div>
+                  <div class="field clamp">隱匿在老舊巷弄間「大同動物醫院」的資深獸醫。性格潑辣、講話針鋒相對，嗜喝金門高粱，常年頂著微醺的臉孔對待飼主。診所老舊且看似雜亂無章，實則身懷精湛醫術。</div>
+                </div>
+              </div>
+              <div class="rc">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><circle cx="5.5" cy="4" r="1.1"/><circle cx="10.5" cy="4" r="1.1"/><circle cx="5.5" cy="8" r="1.1"/><circle cx="10.5" cy="8" r="1.1"/><circle cx="5.5" cy="12" r="1.1"/><circle cx="10.5" cy="12" r="1.1"/></svg>
+                <div>
+                  <div class="rc-h"><div class="av">融</div><span class="inp">小融</span><span class="chip">＋ 新增暱稱</span></div>
+                  <div class="field clamp">22 歲，極度內向、有強烈社交焦慮與秩序強迫症的青年。平日靠著在螢幕前做精密的影音後製與數據修復維生，習慣用冰冷的數值與規則自我封閉。</div>
+                </div>
+              </div>
+              <div class="rc">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><circle cx="5.5" cy="4" r="1.1"/><circle cx="10.5" cy="4" r="1.1"/><circle cx="5.5" cy="8" r="1.1"/><circle cx="10.5" cy="8" r="1.1"/><circle cx="5.5" cy="12" r="1.1"/><circle cx="10.5" cy="12" r="1.1"/></svg>
+                <div>
+                  <div class="rc-h"><div class="av">呆</div><span class="inp">阿呆</span><span class="chip">＋ 新增暱稱</span></div>
+                  <div class="field clamp">混身是泥、因車禍生命垂危的街角流浪貓，也是引爆小融與淑芬交集的命運催化劑。</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel" role="tabpanel" id="panel-4" aria-labelledby="tab-4" hidden>
+            <p class="sr-only">分場大綱畫面：每一場一張卡片，可設定景別、地點、時間並寫下大綱內文。</p>
+            <div class="app" aria-hidden="true">
+              <span class="back">‹ 上一頁</span>
+              <h3>分場大綱</h3>
+              <p class="sub">建立各場次的發生地點、時間與發生的具體事件。</p>
+              <div class="rc">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><circle cx="5.5" cy="4" r="1.1"/><circle cx="10.5" cy="4" r="1.1"/><circle cx="5.5" cy="8" r="1.1"/><circle cx="10.5" cy="8" r="1.1"/><circle cx="5.5" cy="12" r="1.1"/><circle cx="10.5" cy="12" r="1.1"/></svg>
+                <div>
+                  <div class="rc-h"><span class="rc-no">第 1 場</span><label>景別</label><span class="inp sel">內景 <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M2 3.5 5 6.5 8 3.5"/></svg></span><label>地點</label><span class="inp">小融的公寓</span><label>時間</label><span class="inp sel">日 <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M2 3.5 5 6.5 8 3.5"/></svg></span></div>
+                  <div class="field clamp">昏暗的微型單人套房裡，螢幕泛著冷冽藍光。小融戴著抗噪耳機，極其專注地校正影片中最後一格影格的色彩與躁點。外送員敲門送餐，小融透過貓眼再三確認外送員離開後，才開一條小縫將餐點拿進屋。</div>
+                </div>
+              </div>
+              <div class="rc">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><circle cx="5.5" cy="4" r="1.1"/><circle cx="10.5" cy="4" r="1.1"/><circle cx="5.5" cy="8" r="1.1"/><circle cx="10.5" cy="8" r="1.1"/><circle cx="5.5" cy="12" r="1.1"/><circle cx="10.5" cy="12" r="1.1"/></svg>
+                <div>
+                  <div class="rc-h"><span class="rc-no">第 2 場</span><label>景別</label><span class="inp sel">內景 <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M2 3.5 5 6.5 8 3.5"/></svg></span><label>地點</label><span class="inp">老城區暗巷</span><label>時間</label><span class="inp sel">夜 <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M2 3.5 5 6.5 8 3.5"/></svg></span></div>
+                  <div class="field clamp">梅雨季暴雨如注。小融撐著傘下樓丟垃圾，巷口垃圾車剛走。在垃圾子母車底部的污水坑中，傳來微弱哀鳴。</div>
+                </div>
+              </div>
+              <div class="rc">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><circle cx="5.5" cy="4" r="1.1"/><circle cx="10.5" cy="4" r="1.1"/><circle cx="5.5" cy="8" r="1.1"/><circle cx="10.5" cy="8" r="1.1"/><circle cx="5.5" cy="12" r="1.1"/><circle cx="10.5" cy="12" r="1.1"/></svg>
+                <div>
+                  <div class="rc-h"><span class="rc-no">第 3 場</span><label>景別</label><span class="inp sel">外景 <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M2 3.5 5 6.5 8 3.5"/></svg></span><label>地點</label><span class="inp">暗巷／小融的雨傘下</span><label>時間</label><span class="inp sel">夜 <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M2 3.5 5 6.5 8 3.5"/></svg></span></div>
+                  <div class="field clamp">小融神經緊繃地接連撥打四通 24 小時動物急診電話，得到的不是額滿就是轉語音信箱。雨越下越大，貓的呼吸越來越淺。</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel" role="tabpanel" id="panel-5" aria-labelledby="tab-5" hidden>
+            <p class="sr-only">劇本畫面：左側列出分場大綱，右側是劇本頁面，從第一場開始。</p>
+            <div class="ws" aria-hidden="true">
+              <div class="side side-l">
+                <div class="side-h">分場大綱<span>前往編輯</span></div>
+                <div class="oc"><div class="oc-n">S1</div><div class="oc-c">內景&ensp;小融的公寓&ensp;日<p class="clamp">昏暗的微型單人套房裡，螢幕泛著冷冽藍光。</p></div></div>
+                <div class="oc"><div class="oc-n">S2</div><div class="oc-c">內景&ensp;老城區暗巷&ensp;夜<p class="clamp">梅雨季暴雨如注。小融撐著傘下樓丟垃圾，巷口垃圾車剛走。</p></div></div>
+                <div class="oc"><div class="oc-n">S3</div><div class="oc-c">外景&ensp;暗巷／小融的雨傘下&ensp;夜<p class="clamp">小融神經緊繃地接連撥打四通 24 小時動物急診電話。</p></div></div>
+                <div class="oc"><div class="oc-n">S4</div><div class="oc-c">內景&ensp;大同動物醫院・候診大廳&ensp;夜<p class="clamp">診所內部昏暗老舊，藥味與陳年霉味混雜，雜物堆疊。</p></div></div>
+                <div class="oc"><div class="oc-n">S5</div><div class="oc-c">內景&ensp;大同動物醫院・大門鐵捲門&ensp;夜<p class="clamp">淑芬按下拉門開關，鐵捲門轟隆降下。</p></div></div>
+              </div>
+              <div class="desk">
+                <div class="sheet" style="border-top:1px solid var(--stone);margin-top:20px;padding-top:36px">
+                  <p class="sc" style="margin-top:0"><span>1.</span><span>內景&ensp;小融的公寓&ensp;日</span></p>
+                  <div class="sp"></div>
+                  <p class="ac">△ 昏暗的工作室內，厚重遮光簾隔絕所有自然光。兩台專業校色螢幕泛著冷冽藍光。</p>
+                  <p class="ac">△ 小融，男，二十二歲。影像後製接案者，戴著耳機，面無表情，手握滑鼠在每一幀像素間修補髒點。</p>
+                  <p class="ac">△ 門外傳來「咚咚咚」急促的外送敲門聲。</p>
+                  <p class="ac">△ 小融握滑鼠的手指瞬間僵住，他屏住呼吸，摘下半邊耳機。</p>
+                  <p class="ac">△ 確認門外腳步聲遠去後，小融起身貼近貓眼往外窺探。走廊空無一人，他小心翼翼轉動三道門鎖，只將鐵門開出一道掌心寬的縫隙。</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Editor -->
+  <section class="wrap sec" id="editor">
+    <div class="split rev">
+      <div class="copy">
+        <p class="eyebrow">編輯器</p>
+        <h2 class="h-lg"><span class="nb">格式交給編輯器，</span><span class="nb">你只管寫。</span></h2>
+        <p class="prose">場景、描述、對白各有一個快捷鍵。按下去，場次編號、△ 符號、角色名稱和對白縮排都會自動排好，不用再按空白鍵對齊。</p>
+        <ul class="facts">
+          <li>輸入場次編號再按 <kbd>Tab</kbd>，就帶入分場大綱裡的景別、地點與時間。</li>
+          <li>右側角色欄會統計每個角色的對白佔比。</li>
+          <li>內建教育部標準楷書、宋體、隸書與思源黑體，也可以改用系統字體。</li>
+          <li>排版採用公共電視劇本標準格式。<a class="link" href="https://file.moc.gov.tw/Download.ashx?u=LzAwMS9VcGxvYWQvT2xkRmlsZXMvQWRtaW5VcGxvYWRzL2ZpbGVzLzIwMTcwOS85OGYzMGU0OS0xM2Q5LTQzMzktYTE4ZS1kMjhkZTdjMDA3YTIucGRm&n=MTA25bm05bqm5YqH5pys5YWn5paH5a%2Br5L2c5Y%2BD6ICD5qC85byPLnBkZg%3D%3D" rel="noopener">查看格式參考（PDF）</a></li>
+        </ul>
+        <dl class="keys">
+          <div><dt><kbd>⌘</kbd> <kbd>1</kbd></dt><dd>新增場景</dd></div>
+          <div><dt><kbd>⌘</kbd> <kbd>2</kbd></dt><dd>新增描述</dd></div>
+          <div><dt><kbd>⌘</kbd> <kbd>3</kbd></dt><dd>新增對白</dd></div>
+          <div><dt><kbd>⌘</kbd> <kbd>S</kbd></dt><dd>儲存劇本</dd></div>
+          <div><dt><kbd>⌘</kbd> <kbd>+</kbd></dt><dd>放大頁面</dd></div>
+          <div><dt><kbd>⌘</kbd> <kbd>/</kbd></dt><dd>快捷鍵面板</dd></div>
+        </dl>
+      </div>
+
+      <figure class="stage stage-sm">
+        <div class="win anno" role="img" aria-label="劇本頁面特寫：場景、描述、對白三種段落各自對應快捷鍵，輸入場次編號後會出現自動補齊的提示。">
+          <div class="win-bar"><span class="dots"><span></span><span></span><span></span></span><span class="win-title">Scriptly - 雨夜的第九條命</span><span></span></div>
+          <div class="desk">
+            <div class="sheet">
+              <div class="row"><span class="tag">場景 <kbd>⌘1</kbd></span><p class="sc"><span>6.</span><span>內景&ensp;大同動物醫院・手術室&ensp;夜</span></p></div>
+              <div class="sp"></div>
+              <div class="row"><span class="tag">描述 <kbd>⌘2</kbd></span><p class="ac">△ 淑芬隨手打開無影燈，刺眼的白光驟然照亮斑駁的水磨石地面與不鏽鋼手術台。</p></div>
+              <div class="sp"></div>
+              <div class="row"><span class="tag">對白 <kbd>⌘3</kbd></span><p class="dg">淑芬：去洗手台，用碘酒刷手三分鐘。換衣服，戴手套。</p></div>
+              <div class="sp"></div>
+              <div class="row"><span class="tag">對白</span><p class="dg">小融：我……我是做影像剪輯的，我不會……</p></div>
+              <div class="sp"></div>
+              <div class="row"><span class="tag">描述</span><p class="ac">△ 淑芬將橘貓抱上手術台。小融戴著橡膠手套站在器械台旁，下意識伸出手指，試圖將幾把大小不一的止血鉗按長短重新排列整齊。</p></div>
+              <div class="sp"></div>
+              <div class="row"><span class="tag">自動補齊</span><p>7. <span class="caret"></span><span class="ghost-text">內景&ensp;大同動物醫院・手術室&ensp;晨</span></p></div>
+              <div class="pop">推薦按下 <kbd>Tab</kbd> 自動補齊，或 <span class="abtn">自動加入</span></div>
+            </div>
+          </div>
+        </div>
+      </figure>
+    </div>
+  </section>
+
+  <!-- PDF -->
+  <section class="wrap sec" id="pdf">
+    <div class="split">
+      <div class="copy">
+        <p class="eyebrow">PDF 匯出</p>
+        <h2 class="h-lg"><span class="nb">一鍵匯出，</span><span class="nb">直接交給劇組。</span></h2>
+        <p class="prose">按下「輸出PDF」，Scriptly 會用 A4 版面重新排版並開啟預覽。分頁、邊界和頁碼自動處理，場景標題和每一段文字都不會被切成兩半。報名創投、申請劇本補助，或交給製片與導演，用的都是同一份。</p>
+        <dl class="spec">
+          <div><dt>紙張</dt><dd>A4</dd></div>
+          <div><dt>字級</dt><dd>12 pt，行高 16 pt</dd></div>
+          <div><dt>邊界</dt><dd>上下 23.55 mm，左右 21.17 mm</dd></div>
+          <div><dt>頁碼</dt><dd>頁尾置中</dd></div>
+        </dl>
+      </div>
+
+      <figure class="stage stage-sm">
+        <div class="win pdf" role="img" aria-label="PDF 預覽：第一頁結尾有置中的頁碼，下一場戲從第二頁頂端開始。">
+          <div class="win-bar"><span class="dots"><span></span><span></span><span></span></span><span class="win-title">預覽: 雨夜的第九條命</span><span></span></div>
+          <div class="desk">
+            <div class="sheet">
+              <p class="ac">△ 雨水打濕了他的褲管，泥點濺上他的白球鞋。</p>
+              <p class="ac">△ 小融雙眼一閉，咬牙脫下身上乾淨的防風外套，蹲下身將泥濘的貓一把裹進懷裡。</p>
+              <p class="ac">△ 他顧不得滿身的污泥，在暴雨中慌亂環顧四周。</p>
+              <p class="ac">△ 巷弄五十公尺外的拐角處，一塊破損褪色的老式霓虹燈箱在風雨中滋滋閃爍著「大同動物醫院」。</p>
+              <p class="folio">- 1 -</p>
+            </div>
+            <div class="sheet">
+              <p class="sc"><span>4.</span><span>內景&ensp;大同動物醫院・候診大廳&ensp;夜</span></p>
+              <div class="sp"></div>
+              <p class="ac">△ 診所的鋁合金玻璃門被猛地撞開，風雨倒灌進來。</p>
+              <p class="ac">△ 候診室內光線昏暗，日光燈管發出低頻嗡鳴，空氣中充斥著消毒水、老舊木料與刺鼻的陳年高粱酒味。</p>
+              <p class="ac">△ 陳淑芬，女，五十五歲。穿著領口發黃的白袍，頭髮隨意用鯊魚夾盤在腦後，面前擺著半瓶高粱酒與一盤冷花生。</p>
+              <div class="sp"></div>
+              <p class="dg">小融：醫生，救命！</p>
+            </div>
+          </div>
+        </div>
+      </figure>
+    </div>
+  </section>
+
+  <!-- Privacy -->
+  <section class="wrap sec" id="privacy">
+    <p class="eyebrow">隱私</p>
+    <h2 class="h-lg">劇本只留在你的電腦裡。</h2>
+    <div class="cols">
+      <div>
+        <h3>100% 本機儲存</h3>
+        <p>劇本存成 <code>.sly</code> 檔，放在你自己選的資料夾裡。沒有帳號，也不會上傳到雲端。</p>
+      </div>
+      <div>
+        <h3>離線也能寫</h3>
+        <p>不需要網路連線。咖啡廳、山上或海邊，打開筆電就能繼續寫。</p>
+      </div>
+      <div>
+        <h3>程式碼公開</h3>
+        <p>Scriptly 是開源專案。它怎麼讀寫你的檔案，都可以在 <a class="link" href="https://github.com/sutimlong/Scriptly">GitHub</a> 上查證。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Open source -->
+  <section class="wrap sec" id="opensource">
+    <div class="split">
+      <div class="copy">
+        <p class="eyebrow">開源</p>
+        <h2 class="h-lg">歡迎一起把它做得更好。</h2>
+        <p class="prose">有建議、發現錯誤，或想新增功能，歡迎<a class="link" href="https://github.com/sutimlong/Scriptly/issues">提出 Issue</a>，或直接<a class="link" href="https://github.com/sutimlong/Scriptly/pulls">發起 Pull Request</a>。</p>
+        <p class="tags meta"><span>React 19</span><span>TypeScript</span><span>Slate.js</span><span>Electron</span><span>Vite 8</span><span>Framer Motion</span></p>
+      </div>
+      <div class="term" role="group" aria-label="在本機執行開發版的指令">
+        <div><i>$</i>git clone https://github.com/sutimlong/Scriptly.git</div>
+        <div><i>$</i>cd Scriptly</div>
+        <div><i>$</i>npm install</div>
+        <div><i>$</i>npm run electron:dev</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Download -->
+  <section class="wrap sec" id="download">
+    <div class="get">
+      <div>
+        <h2 class="h-lg">開始寫你的第一場戲。</h2>
+        <div class="cta">
+          <a class="btn btn-primary" href="https://github.com/sutimlong/Scriptly/releases/latest">下載 Scriptly <span data-version>v1.1.0</span></a>
+          <a class="btn btn-secondary" href="https://github.com/sutimlong/Scriptly/releases">所有版本 <span aria-hidden="true">→</span></a>
+        </div>
+        <p class="meta">macOS · Apple Silicon（M 系列晶片）· <span data-size>177 MB</span></p>
+        <p class="sample">不知道從何開始？先下載範本<a class="link" href="https://github.com/sutimlong/Scriptly/releases/download/v1.1.0/The.Ninth.Life.in.the.Rain_showcase.sly">《雨夜的第九條命》</a>，裡面有完整的 Logline、三幕劇大綱、3 個角色、18 場分場大綱和劇本。</p>
+      </div>
+      <ol class="install">
+        <li><span>在 GitHub 的 Releases 頁面下載 <code data-zip>Scriptly-1.1.0-arm64-mac.zip</code>，<span class="nb">解壓縮。</span></span></li>
+        <li><span>把 Scriptly 拖進「應用程式」資料夾。</span></li>
+        <li><span>Scriptly 尚未經過 Apple 公證。第一次開啟如果被 macOS 擋下，請到「系統設定 → 隱私權與安全性」按「強制打開」。</span></li>
+      </ol>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <div>
+        <a class="brand" href="#top"><img src="assets/icon-64.png" alt="" width="22" height="22">Scriptly</a>
+        <p>專為華語創作者打造的劇本編輯器</p>
+      </div>
+      <div>
+        <h3>產品</h3>
+        <ul>
+          <li><a href="#workflow">寫作流程</a></li>
+          <li><a href="#editor">編輯器</a></li>
+          <li><a href="#pdf">PDF 匯出</a></li>
+          <li><a href="#privacy">隱私</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>下載</h3>
+        <ul>
+          <li><a href="https://github.com/sutimlong/Scriptly/releases/latest">最新版本</a></li>
+          <li><a href="https://github.com/sutimlong/Scriptly/releases">所有版本</a></li>
+          <li><a href="https://github.com/sutimlong/Scriptly/releases/download/v1.1.0/The.Ninth.Life.in.the.Rain_showcase.sly">範本劇本</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>開發</h3>
+        <ul>
+          <li><a href="https://github.com/sutimlong/Scriptly">GitHub</a></li>
+          <li><a href="https://github.com/sutimlong/Scriptly/issues">Issues</a></li>
+          <li><a href="https://github.com/sutimlong/Scriptly/pulls">Pull Requests</a></li>
+        </ul>
+      </div>
+    </div>
+    <p class="meta legal">© 2026 Scriptly</p>
+  </div>
+</footer>
+
+<script>
+// Workflow tabs: click or arrow keys switch which step the window shows.
+(function () {
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"]'));
+  var win = document.getElementById('workflow-window');
+  function select(i, viaKeyboard) {
+    tabs.forEach(function (tab, j) {
+      var on = i === j;
+      tab.setAttribute('aria-selected', on);
+      tab.tabIndex = on ? 0 : -1;
+      document.getElementById(tab.getAttribute('aria-controls')).hidden = !on;
+    });
+    if (viaKeyboard) tabs[i].focus();
+    // On a single-column layout the window sits below the list; bring it into view.
+    if (!viaKeyboard && win.getBoundingClientRect().bottom > window.innerHeight) {
+      win.scrollIntoView({ block: 'end', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
+  }
+  tabs.forEach(function (tab, i) {
+    tab.addEventListener('click', function () { select(i, false); });
+    tab.addEventListener('keydown', function (e) {
+      var next = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+      if (next === undefined) return;
+      e.preventDefault();
+      select((next + tabs.length) % tabs.length, true);
+    });
+  });
+})();
+
+// Keep the version, file name and size in step with the latest GitHub release.
+// The text already in the page is the fallback if this request fails.
+fetch('https://api.github.com/repos/sutimlong/Scriptly/releases/latest', { headers: { Accept: 'application/vnd.github+json' } })
+  .then(function (res) { return res.ok ? res.json() : null; })
+  .then(function (release) {
+    if (!release || !release.tag_name) return;
+    var fill = function (selector, text) {
+      document.querySelectorAll(selector).forEach(function (node) { node.textContent = text; });
+    };
+    fill('[data-version]', release.tag_name);
+    var zip = (release.assets || []).filter(function (asset) { return /mac\.zip$/.test(asset.name); })[0];
+    if (zip) {
+      fill('[data-zip]', zip.name);
+      fill('[data-size]', Math.round(zip.size / 1e6) + ' MB');
+    }
+  })
+  .catch(function () {});
+</script>
+</body>
+</html>
